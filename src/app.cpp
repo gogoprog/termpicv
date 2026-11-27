@@ -247,14 +247,26 @@ Placement App::fit(const std::string &path, ImageSize size, int x, int y, int w,
 {
     Placement p{path, x, y, std::max(1, w), std::max(1, h)};
 
-    winsize ws{};
-    if (!size.valid() || ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) != 0 || ws.ws_xpixel == 0 || ws.ws_ypixel == 0 ||
-        ws.ws_col == 0 || ws.ws_row == 0)
+    if (!size.valid())
         return p;
 
-    const double cellPxW = static_cast<double>(ws.ws_xpixel) / ws.ws_col;
-    const double cellPxH = static_cast<double>(ws.ws_ypixel) / ws.ws_row;
+    winsize ws{};
+    const bool metrics = ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_xpixel > 0 && ws.ws_ypixel > 0 &&
+                         ws.ws_col > 0 && ws.ws_row > 0;
+    // Without pixel metrics, a typical cell size is still good enough to spot degenerate scaling.
+    const double cellPxW = metrics ? static_cast<double>(ws.ws_xpixel) / ws.ws_col : 8.0;
+    const double cellPxH = metrics ? static_cast<double>(ws.ws_ypixel) / ws.ws_row : 16.0;
     const double scale = std::min(w * cellPxW / size.width, h * cellPxH / size.height);
+
+    // An image scaling to less than a pixel on one side (e.g. a 538x1 screenshot) makes ueberzug's
+    // resize throw, which aborts its whole redraw: every image on screen then stays stale until that
+    // one is removed. Stretch such images into a box of at least one cell instead.
+    const bool degenerate = size.width * scale < 2.0 || size.height * scale < 2.0;
+    if (degenerate)
+        p.scaler = "distort";
+    else if (!metrics)
+        return p;
+
     const int fw = std::clamp(static_cast<int>(std::ceil(size.width * scale / cellPxW)), 1, w);
     const int fh = std::clamp(static_cast<int>(std::ceil(size.height * scale / cellPxH)), 1, h);
     p.x = x + (w - fw) / 2;

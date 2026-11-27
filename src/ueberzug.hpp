@@ -9,6 +9,7 @@ struct Placement
 {
     std::string path;
     int x = 0, y = 0, width = 0, height = 0;
+    std::string scaler = "fit_contain";
 
     bool operator==(const Placement &) const = default;
 };

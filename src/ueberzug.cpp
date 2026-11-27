@@ -214,7 +214,7 @@ std::string Ueberzug::addCommand(const std::string &id, const Placement &p)
     return "{\"action\":\"add\",\"identifier\":\"" + jsonEscape(id) + "\",\"path\":\"" + jsonEscape(p.path) +
            "\",\"x\":" + std::to_string(p.x) + ",\"y\":" + std::to_string(p.y) +
            ",\"max_width\":" + std::to_string(p.width) + ",\"max_height\":" + std::to_string(p.height) +
-           ",\"scaler\":\"fit_contain\"";
+           ",\"scaler\":\"" + jsonEscape(p.scaler) + "\"";
 }
 
 std::string Ueberzug::removeCommand(const std::string &id)

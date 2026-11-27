@@ -161,12 +161,14 @@ bool Thumbnailer::generate([[maybe_unused]] const std::string &src, [[maybe_unus
     {
         // Image may still have been written; fall back to the original if not.
         out.thumbPath = fs::exists(dst) ? dst.string() : src;
+        out.thumbSize = probe(out.thumbPath);
         return true;
     }
     catch (const std::exception &)
     {
         // ImageMagick can't read it; let ueberzug try the original.
         out.thumbPath = src;
+        out.thumbSize = probe(src);
         return true;
     }
 #else
